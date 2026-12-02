@@ -1,4 +1,5 @@
 import './style.css';
+import { showEndgame, hideEndgame } from './endgame.js';
 import { BlackjackGame, handValue } from './blackjack-engine.js';
 import { BlackjackRenderer } from './renderer.js';
 import { TABLE_THEMES, CARD_BACKS, getTableTheme, getCardBack, loadThemePrefs, saveThemePrefs } from './themes.js';
@@ -11,6 +12,7 @@ window.addEventListener('resize', () => renderer.resize());
 
 let betAmount = 25;
 let toastTimer = null;
+let endgameShown = false;
 function showToast(msg) {
   const el = $('toast'); el.textContent = msg; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
@@ -31,9 +33,21 @@ function updateUI() {
   if (game.phase === 'over') {
     const map = { blackjack: 'Blackjack! You win 3:2!', win: 'You win!', lose: 'Dealer wins', push: 'Push (tie)' };
     $('status-pill').textContent = map[game.outcome];
+    if (!endgameShown && (game.outcome === 'blackjack' || game.outcome === 'win')) {
+      endgameShown = true;
+      showEndgame({
+        container: $('board').parentElement,
+        outcome: 'round',
+        title: game.outcome === 'blackjack' ? 'Blackjack! 3:2' : 'You Win!',
+        subtitle: `You ${handValue(game.player).total} vs Dealer ${handValue(game.dealer).total}`,
+        autoHideMs: 2200,
+      });
+    }
   } else if (inPlay) {
+    endgameShown = false;
     $('status-pill').textContent = 'Hit, Stand, or Double';
   } else {
+    endgameShown = false;
     $('status-pill').textContent = 'Place your bet & Deal';
   }
 
@@ -55,6 +69,8 @@ document.querySelectorAll('[data-bet]').forEach((b) =>
 );
 
 $('btn-deal').addEventListener('click', () => {
+  hideEndgame($('board').parentElement);
+  endgameShown = false;
   if (game.bankroll < betAmount) { game.bankroll = 1000; showToast('Bankroll refilled to $1,000'); }
   game.deal(betAmount);
   updateUI();
