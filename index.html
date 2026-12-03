@@ -42,7 +42,7 @@
       <aside class="flex h-full min-h-0 flex-col gap-3">
         <div id="panel-play" class="flex min-h-0 flex-1 flex-col gap-3">
           <section class="card">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-3" data-focus-keep>
               <h2 class="card-title">Bet</h2>
               <div class="flex gap-1">
                 <button data-bet="10" class="btn-seg" aria-pressed="false">$10</button>
@@ -51,7 +51,7 @@
                 <button data-bet="100" class="btn-seg" aria-pressed="false">$100</button>
               </div>
             </div>
-            <div class="mt-3 grid grid-cols-3 gap-2">
+            <div class="mt-3 grid grid-cols-3 gap-2" data-focus-keep>
               <button id="btn-hit" class="btn-ghost" disabled>Hit</button>
               <button id="btn-stand" class="btn-ghost" disabled>Stand</button>
               <button id="btn-double" class="btn-ghost" disabled>Double</button>
@@ -60,7 +60,7 @@
               <label class="flex flex-col gap-1 text-[11px] text-zinc-400"><span>Table Felt</span><select id="table-theme" class="saved-select rounded-lg bg-white/5 border border-white/10 px-2 py-1"></select></label>
               <label class="flex flex-col gap-1 text-[11px] text-zinc-400"><span>Card Back</span><select id="back-theme" class="saved-select rounded-lg bg-white/5 border border-white/10 px-2 py-1"></select></label>
             </div>
-            <button id="btn-deal" class="btn-primary mt-3 w-full">Deal Hand</button>
+            <button id="btn-deal" class="btn-primary mt-3 w-full" data-focus-keep>Deal Hand</button>
           </section>
 
           <section class="card flex min-h-0 flex-1 flex-col">

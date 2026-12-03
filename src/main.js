@@ -1,5 +1,7 @@
 import './style.css';
+import './focus.js';
 import { showEndgame, hideEndgame } from './endgame.js';
+import { sfx } from './sfx.js';
 import { BlackjackGame, handValue } from './blackjack-engine.js';
 import { BlackjackRenderer } from './renderer.js';
 import { TABLE_THEMES, CARD_BACKS, getTableTheme, getCardBack, loadThemePrefs, saveThemePrefs } from './themes.js';
@@ -61,23 +63,79 @@ function updateUI() {
   });
 }
 
-document.querySelectorAll('[data-bet]').forEach((b) =>
+document.querySelectorAll('[data-bet]').forEach((b) => {
+  b.dataset.sfx = 'off';
   b.addEventListener('click', () => {
     betAmount = Number(b.dataset.bet);
     document.querySelectorAll('[data-bet]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-  })
-);
+    sfx.play('chip');
+  });
+});
+['btn-deal', 'btn-hit', 'btn-stand', 'btn-double'].forEach((id) => { $(id).dataset.sfx = 'off'; });
 
-$('btn-deal').addEventListener('click', () => {
+// Cards appear instantly, so sounds are staggered like a dealing motion; returns the delay after the last sound.
+const DEAL_GAP = 0.25;
+function outcomeSounds(at) {
+  switch (game.outcome) {
+    case 'blackjack': sfx.play('chime', { delay: at }); sfx.play('cash', { delay: at + 0.15 }); break;
+    case 'win': sfx.play('cash', { delay: at }); break;
+    case 'lose': sfx.play('bad', { delay: at }); break;
+    case 'push': sfx.play('tick', { delay: at }); break;
+  }
+}
+let dealtOnce = false;
+
+function doDeal(forced = null) {
   hideEndgame($('board').parentElement);
   endgameShown = false;
   if (game.bankroll < betAmount) { game.bankroll = 1000; showToast('Bankroll refilled to $1,000'); }
-  game.deal(betAmount);
+  const shoeBefore = game.shoe.length;
+  if (!game.deal(betAmount, forced)) return;
+  if (!dealtOnce || game.shoe.length > shoeBefore) sfx.play('shuffle');
+  const lead = dealtOnce ? 0 : 0.35;
+  dealtOnce = true;
+  sfx.play('chips', { delay: lead });
+  for (let i = 0; i < 4; i++) sfx.play('deal', { delay: lead + 0.15 + i * DEAL_GAP, rate: 0.95 + Math.random() * 0.1 });
+  if (game.phase === 'over') {
+    const t = lead + 0.15 + 4 * DEAL_GAP;
+    sfx.play('flip', { delay: t });
+    outcomeSounds(t + 0.25);
+  }
   updateUI();
-});
-$('btn-hit').addEventListener('click', () => { game.hit(); updateUI(); });
-$('btn-stand').addEventListener('click', () => { game.stand(); updateUI(); });
-$('btn-double').addEventListener('click', () => { game.doubleDown(); updateUI(); });
+}
+function doHit(forced = null) {
+  if (game.phase !== 'player') return;
+  game.hit(forced);
+  sfx.play('deal');
+  if (game.phase === 'over') outcomeSounds(0.35);
+  updateUI();
+}
+function dealerFinish(at) {
+  // `at`: delay once the dealer starts to reveal (hole card, then each drawn card)
+  sfx.play('flip', { delay: at });
+  const drawn = game.dealer.length - 2;
+  for (let i = 0; i < drawn; i++) sfx.play('deal', { delay: at + 0.3 + i * DEAL_GAP });
+  outcomeSounds(at + 0.35 + drawn * DEAL_GAP);
+}
+function doStand() {
+  if (game.phase !== 'player') return;
+  game.stand();
+  dealerFinish(0);
+  updateUI();
+}
+function doDouble(forced = null) {
+  if (!game.doubleDown(forced)) return;
+  sfx.play('chips');
+  sfx.play('deal', { delay: 0.2 });
+  if (handValue(game.player).total > 21) outcomeSounds(0.55);
+  else dealerFinish(0.55);
+  updateUI();
+}
+$('btn-deal').addEventListener('click', () => doDeal());
+$('btn-hit').addEventListener('click', () => doHit());
+$('btn-stand').addEventListener('click', doStand);
+$('btn-double').addEventListener('click', () => doDouble());
+window.__gf3d = { game, deal: (forced) => doDeal(forced), hit: (c) => doHit(c), stand: doStand, double: (c) => doDouble(c) };
 
 document.querySelectorAll('.tab-btn').forEach((b) =>
   b.addEventListener('click', () => {
